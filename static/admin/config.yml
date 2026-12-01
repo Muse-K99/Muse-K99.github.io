@@ -1,0 +1,21 @@
+backend:
+  name: github
+  repo: Muse-K99/Muse-K99.github.io
+  branch: main
+  # 登录方式：用 Personal Access Token 登录（blog-push）
+  # 需要 OAuth App 方式时再配 auth_endpoint
+
+media_folder: "static/images/uploads"
+public_folder: "/images/uploads"
+
+collections:
+  - name: "posts"
+    label: "文章"
+    folder: "content/posts"
+    create: true
+    slug: "{{slug}}"
+    fields:
+      - { label: "标题", name: "title", widget: "string" }
+      - { label: "发布日期", name: "date", widget: "datetime" }
+      - { label: "标签", name: "tags", widget: "list", required: false }
+      - { label: "正文", name: "body", widget: "markdown" }
