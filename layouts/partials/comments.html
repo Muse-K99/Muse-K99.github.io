@@ -2,9 +2,11 @@
   <h3>评论</h3>
   <div id="bc-list"><p style="opacity:.6">加载评论中…</p></div>
   <div style="margin-top:20px">
-    <input id="bc-nick" placeholder="名字（必填）" maxlength="20" style="width:100%;padding:10px;margin-bottom:10px;border:1px solid var(--border);border-radius:8px;background:var(--entry);color:var(--primary)">
-    <input id="bc-email" placeholder="邮箱（必填，不公开）" type="email" style="width:100%;padding:10px;margin-bottom:10px;border:1px solid var(--border);border-radius:8px;background:var(--entry);color:var(--primary)">
-    <input id="bc-website" placeholder="网站（必填，如 example.com）" style="width:100%;padding:10px;margin-bottom:10px;border:1px solid var(--border);border-radius:8px;background:var(--entry);color:var(--primary)">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+    <input id="bc-nick" placeholder="名字（必填）" maxlength="20" style="flex:1;min-width:120px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--entry);color:var(--primary)">
+    <input id="bc-email" placeholder="邮箱（必填，不公开）" type="email" style="flex:1;min-width:180px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--entry);color:var(--primary)">
+    <input id="bc-website" placeholder="网站（必填，如 example.com）" style="flex:1;min-width:160px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--entry);color:var(--primary)">
+    </div>
     <input id="bc-company" style="display:none">
     <textarea id="bc-content" placeholder="说点什么…" maxlength="1000" rows="4" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--entry);color:var(--primary)"></textarea>
     <button id="bc-send" style="margin-top:10px;padding:10px 22px;border:0;border-radius:8px;background:var(--primary);color:var(--theme);cursor:pointer">发表评论</button>
