@@ -25,11 +25,6 @@ theme = "PaperMod"
     url = "/"
     weight = 5
   [[menu.main]]
-    identifier = "posts"
-    name = "文章"
-    url = "/posts/"
-    weight = 10
-  [[menu.main]]
     identifier = "archives"
     name = "归档"
     url = "/archives/"
