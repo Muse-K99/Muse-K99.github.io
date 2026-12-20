@@ -6,7 +6,7 @@ summary: links
 
 ```text
 名称：Woc.xyz
-简介：好久不见，你最近过得好吗？
+简介：活着的花，有一百种开法。
 链接：https://www.Woc.xyz/
 ```
 
