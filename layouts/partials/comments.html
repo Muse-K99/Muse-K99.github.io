@@ -2,8 +2,10 @@
   <h3>评论</h3>
   <div id="bc-list"><p style="opacity:.6">加载评论中…</p></div>
   <div style="margin-top:20px">
-    <input id="bc-nick" placeholder="昵称" maxlength="20" style="width:100%;padding:10px;margin-bottom:10px;border:1px solid var(--border);border-radius:8px;background:var(--entry);color:var(--primary)">
-    <input id="bc-website" placeholder="网站（选填）" style="display:none">
+    <input id="bc-nick" placeholder="名字（必填）" maxlength="20" style="width:100%;padding:10px;margin-bottom:10px;border:1px solid var(--border);border-radius:8px;background:var(--entry);color:var(--primary)">
+    <input id="bc-email" placeholder="邮箱（必填，不公开）" type="email" style="width:100%;padding:10px;margin-bottom:10px;border:1px solid var(--border);border-radius:8px;background:var(--entry);color:var(--primary)">
+    <input id="bc-website" placeholder="网站（必填，如 example.com）" style="width:100%;padding:10px;margin-bottom:10px;border:1px solid var(--border);border-radius:8px;background:var(--entry);color:var(--primary)">
+    <input id="bc-company" style="display:none">
     <textarea id="bc-content" placeholder="说点什么…" maxlength="1000" rows="4" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--entry);color:var(--primary)"></textarea>
     <button id="bc-send" style="margin-top:10px;padding:10px 22px;border:0;border-radius:8px;background:var(--primary);color:var(--theme);cursor:pointer">发表评论</button>
     <span id="bc-msg" style="margin-left:10px;font-size:14px"></span>
@@ -20,7 +22,8 @@
       var d=document.createElement("div");
       d.style.cssText="padding:14px 0;border-bottom:1px solid var(--border)";
       var head=document.createElement("div");
-      var nick=document.createElement("b");nick.textContent=c.nick;
+      var nick=document.createElement(c.website?"a":"b");nick.textContent=c.nick;
+      if(c.website){nick.href=/^https?:\/\//.test(c.website)?c.website:"https://"+c.website;nick.target="_blank";nick.rel="nofollow noopener";nick.style.fontWeight="bold";}
       var time=document.createElement("span");
       time.style.cssText="opacity:.55;font-size:13px;margin-left:10px";
       time.textContent=new Date(c.created_at*1000).toLocaleString("zh-CN",{hour12:false});
@@ -38,20 +41,27 @@
   }
   document.getElementById("bc-send").onclick=function(){
     var nick=document.getElementById("bc-nick").value.trim();
+    var email=document.getElementById("bc-email").value.trim();
+    var website=document.getElementById("bc-website").value.trim();
     var content=document.getElementById("bc-content").value.trim();
-    if(!nick||!content){msg.textContent="昵称和评论都要填";return;}
+    if(!nick||!email||!website||!content){msg.textContent="名字、邮箱、网站、评论都要填";return;}
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){msg.textContent="邮箱格式不对";return;}
+    if(!/^(https?:\/\/)?[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+(\/\S*)?$/.test(website)){msg.textContent="网站地址格式不对";return;}
+    if(!/[\u4e00-\u9fff]/.test(content)){msg.textContent="评论不能是纯英文或纯数字，请用中文回复";return;}
     msg.textContent="发表中…";
     fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({path:path,nick:nick,content:content,website:document.getElementById("bc-website").value})})
+      body:JSON.stringify({path:path,nick:nick,email:email,website:website,content:content,company:document.getElementById("bc-company").value})})
       .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});})
       .then(function(x){
         if(!x.ok){msg.textContent=x.j.error||"发表失败";return;}
         document.getElementById("bc-content").value="";msg.textContent="发表成功";
-        localStorage.setItem("bc_nick",nick);load();
+        localStorage.setItem("bc_nick",nick);localStorage.setItem("bc_email",email);localStorage.setItem("bc_website",website);load();
       }).catch(function(){msg.textContent="发表失败，稍后再试";});
   };
   var saved=localStorage.getItem("bc_nick");
   if(saved)document.getElementById("bc-nick").value=saved;
+  var se=localStorage.getItem("bc_email");if(se)document.getElementById("bc-email").value=se;
+  var sw=localStorage.getItem("bc_website");if(sw)document.getElementById("bc-website").value=sw;
   load();
 })();
 </script>
