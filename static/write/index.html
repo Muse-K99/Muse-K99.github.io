@@ -179,7 +179,8 @@ async function showLinks(){
     let body=valid.map(it=>"- ["+it.name.trim()+"]("+it.url.trim()+")"+(it.desc.trim()?" — "+it.desc.trim():"")).join("\n");
     const out="---\ntitle: \"友情链接\"\nurl: \"/links/\"\nsummary: links\n---\n\n"+body+"\n\n想交换友链，在任意文章下留言即可。\n";
     $("m").textContent="正在发布…";
-    await api("contents/content/links.md",{method:"PUT",body:JSON.stringify({message:"Update friend links",content:b64e(out),sha:f.sha})});
+    const cur=await api("contents/content/links.md");
+    await api("contents/content/links.md",{method:"PUT",body:JSON.stringify({message:"Update friend links",content:b64e(out),sha:cur.sha})});
     $("m").textContent="发布成功，博客约 1 分钟后更新。";
    }catch(e){$("m").textContent=e.message||"发布失败";}
   };
