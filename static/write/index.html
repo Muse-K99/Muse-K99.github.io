@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>博客后台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f6f7f9;color:#222}
+.wrap{max-width:860px;margin:0 auto;padding:24px 16px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:24px}
+h1{font-size:22px;margin:0 0 16px}label{display:block;font-size:13px;color:#555;margin:14px 0 6px}
+input,textarea{width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:15px;background:#fff;color:#222}
+textarea{min-height:420px;line-height:1.7;font-family:inherit}
+button{padding:10px 18px;border:0;border-radius:8px;background:#111827;color:#fff;font-size:15px;cursor:pointer}
+button.ghost{background:#fff;color:#222;border:1px solid #d1d5db}button.danger{background:#dc2626}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.sp{flex:1}
+.post{display:flex;gap:10px;align-items:center;padding:14px 4px;border-bottom:1px solid #eee}
+.post b{flex:1;font-weight:500}.muted{color:#888;font-size:13px}.msg{margin-top:14px;font-size:14px}
+@media(prefers-color-scheme:dark){body{background:#111;color:#eee}.card{background:#1c1c1e;border-color:#333}input,textarea{background:#111;color:#eee;border-color:#444}button{background:#eee;color:#111}button.ghost{background:transparent;color:#eee;border-color:#444}.post{border-color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap"><div class="card" id="app">加载中…</div></div>
+<script>
+const REPO="Muse-K99/Muse-K99.github.io",DIR="content/posts";
+let token="",posts=[],current=null;
+const $=id=>document.getElementById(id);
+const b64e=s=>btoa(unescape(encodeURIComponent(s)));
+const b64d=s=>decodeURIComponent(escape(atob(s.replace(/\n/g,""))));
+const buf2b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const b642buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
+async function keyFrom(pw,salt){
+ const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+ return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:200000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function api(path,opt={}){
+ const r=await fetch("https://api.github.com/repos/"+REPO+"/"+path,{...opt,headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json","Content-Type":"application/json",...(opt.headers||{})}});
+ if(!r.ok)throw new Error("GitHub 接口错误 "+r.status);
+ return r.status===204?null:r.json();
+}
+async function getConfig(){
+ try{const r=await fetch("config.json?t="+Date.now());if(!r.ok)return null;const c=await r.json();return c&&c.data?c:null;}catch(e){return null;}
+}
+function showLogin(cfg){
+ $("app").innerHTML=`<h1>博客后台登录</h1>
+ <label>账号</label><input id="u" autocomplete="username">
+ <label>密码</label><input id="p" type="password" autocomplete="current-password">
+ <div style="height:18px"></div><button id="go">登录</button>
+ <div class="msg" id="m"></div>
+ <p class="muted">忘记密码：重新走首次设置，用新 token 覆盖即可。</p>
+ <button class="ghost" id="setup">首次设置 / 重置</button>`;
+ $("go").onclick=async()=>{
+  try{
+   if($("u").value.trim()!==cfg.user)throw 0;
+   const key=await keyFrom($("p").value,b642buf(cfg.salt));
+   const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:b642buf(cfg.iv)},key,b642buf(cfg.data));
+   token=new TextDecoder().decode(plain);
+   sessionStorage.setItem("blog_token",token);
+   await showList();
+  }catch(e){$("m").textContent="账号或密码不对";}
+ };
+ $("p").onkeydown=e=>{if(e.key==="Enter")$("go").click();};
+ $("setup").onclick=showSetup;
+}
+function showSetup(){
+ $("app").innerHTML=`<h1>首次设置</h1>
+ <p class="muted">设置你的登录账号密码，并粘贴 GitHub token。token 会用密码加密后存进仓库，明文不会保存。以后只需账号密码登录。</p>
+ <label>账号</label><input id="u">
+ <label>密码（至少 8 位）</label><input id="p" type="password">
+ <label>GitHub token</label><input id="t" type="password" placeholder="ghp_...">
+ <div style="height:18px"></div><button id="go">保存并登录</button>
+ <div class="msg" id="m"></div>`;
+ $("go").onclick=async()=>{
+  try{
+   const user=$("u").value.trim(),pw=$("p").value;token=$("t").value.trim();
+   if(!user||pw.length<8||!token)throw new Error("账号、8位以上密码、token 都要填");
+   $("m").textContent="正在保存…";
+   const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+   const key=await keyFrom(pw,salt);
+   const data=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(token));
+   const cfg={user,salt:buf2b64(salt),iv:buf2b64(iv),data:buf2b64(data)};
+   let sha=null;
+   try{sha=(await api("contents/static/write/config.json")).sha;}catch(e){}
+   await api("contents/static/write/config.json",{method:"PUT",body:JSON.stringify({message:"Set up blog admin login",content:b64e(JSON.stringify(cfg,null,2)),...(sha?{sha}:{})})});
+   sessionStorage.setItem("blog_token",token);
+   $("m").textContent="保存成功，正在进入…";
+   await showList();
+  }catch(e){$("m").textContent=e.message||"保存失败，检查 token 是否有效";}
+ };
+}
+async function showList(){
+ $("app").innerHTML="<h1>文章</h1><p class='muted'>加载中…</p>";
+ const files=await api("contents/"+DIR);
+ posts=files.filter(f=>f.name.endsWith(".md"));
+ let html=`<div class="row"><h1 style="margin:0">文章（${posts.length}）</h1><div class="sp"></div>
+ <button id="new">写新文章</button><button class="ghost" id="out">退出</button></div>`;
+ for(const f of posts)html+=`<div class="post"><b>${f.name.replace(/\.md$/,"")}</b><button class="ghost" data-edit="${f.name}">编辑</button></div>`;
+ $("app").innerHTML=html;
+ $("new").onclick=()=>showEdit(null);
+ $("out").onclick=()=>{sessionStorage.removeItem("blog_token");token="";init();};
+ document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>showEdit(b.dataset.edit));
+}
+function parse(md){
+ const m=md.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+ if(!m)return{title:"",date:"",tags:"",body:md};
+ const fm=m[1],get=k=>{const x=fm.match(new RegExp("^"+k+":\\s*(.*)$","m"));return x?x[1].trim().replace(/^"|"$/g,""):"";};
+ let tags=get("tags").replace(/^\[|\]$/g,"").replace(/"/g,"");
+ return{title:get("title"),date:get("date"),tags,body:m[2].replace(/^\n/,"")};
+}
+async function showEdit(name){
+ let data={title:"",date:new Date().toISOString().slice(0,19)+"+08:00",tags:"",body:""},sha=null;
+ if(name){
+  $("app").innerHTML="<p class='muted'>加载中…</p>";
+  const f=await api("contents/"+DIR+"/"+name);sha=f.sha;data=parse(b64d(f.content));
+ }
+ current={name,sha};
+ $("app").innerHTML=`<div class="row"><button class="ghost" id="back">← 返回列表</button><div class="sp"></div>
+ ${name?'<button class="danger" id="del">删除</button>':""}</div>
+ <label>标题</label><input id="title" value="${data.title.replace(/"/g,"&quot;")}">
+ <label>文件名（英文或拼音，不带 .md）</label><input id="slug" value="${name?name.replace(/\.md$/,""):""}" ${name?"disabled":""}>
+ <label>日期</label><input id="date" value="${data.date}">
+ <label>标签（逗号分隔）</label><input id="tags" value="${data.tags.replace(/"/g,"&quot;")}">
+ <label>正文（Markdown）</label><textarea id="body"></textarea>
+ <div style="height:16px"></div><button id="save">保存发布</button>
+ <div class="msg" id="m"></div>`;
+ $("body").value=data.body;
+ $("back").onclick=showList;
+ if(name)$("del").onclick=async()=>{
+  if(!confirm("确定删除这篇文章？"))return;
+  await api("contents/"+DIR+"/"+name,{method:"DELETE",body:JSON.stringify({message:"Delete "+name,sha:current.sha})});
+  showList();
+ };
+ $("save").onclick=async()=>{
+  try{
+   const slug=$("slug").value.trim().replace(/\s+/g,"-");
+   if(!slug||!$("title").value.trim())throw new Error("标题和文件名都要填");
+   const tags=$("tags").value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);
+   const md=`---\ntitle: "${$("title").value.trim().replace(/"/g,'\\"')}"\ndate: ${$("date").value.trim()}\ndraft: false\ntags: [${tags.map(t=>'"'+t+'"').join(", ")}]\n---\n\n${$("body").value}\n`;
+   $("m").textContent="正在发布…";
+   await api("contents/"+DIR+"/"+slug+".md",{method:"PUT",body:JSON.stringify({message:(name?"Update ":"Add ")+slug+".md",content:b64e(md),...(current.sha?{sha:current.sha}:{})})});
+   $("m").textContent="发布成功，博客约 1 分钟后更新。";
+   setTimeout(showList,1200);
+  }catch(e){$("m").textContent=e.message||"发布失败";}
+ };
+}
+async function init(){
+ token=sessionStorage.getItem("blog_token")||"";
+ if(token){try{await showList();return;}catch(e){token="";sessionStorage.removeItem("blog_token");}}
+ const cfg=await getConfig();
+ if(cfg)showLogin(cfg);else showSetup();
+}
+init();
+</script>
+</body>
+</html>
