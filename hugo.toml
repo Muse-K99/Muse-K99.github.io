@@ -1,6 +1,5 @@
 baseURL = "https://woc.xyz/"
 languageCode = "zh"
-defaultContentLanguage = "zh"
 title = "Woc.xyz"
 theme = "PaperMod"
 
@@ -17,7 +16,6 @@ theme = "PaperMod"
   ShowPostNavLinks = true
   ShowCodeCopyButtons = true
   disableSpecial1stPost = false
-  homeInfoParams = { Title = "你好，这里是日常", Content = "记录每天的生活和想法，想到什么写什么。" }
 
 [menu]
   [[menu.main]]
