@@ -1,5 +1,6 @@
 baseURL = "https://woc.xyz/"
-languageCode = "zh-cn"
+languageCode = "zh"
+defaultContentLanguage = "zh"
 title = "Woc.xyz"
 theme = "PaperMod"
 
@@ -9,10 +10,10 @@ theme = "PaperMod"
 [params]
   comments = true
   defaultTheme = "auto"
-  ShowReadingTime = true
-  ShowWordCount = true
+  ShowReadingTime = false
+  ShowWordCount = false
   ShowShareButtons = false
-  ShowBreadCrumbs = true
+  ShowBreadCrumbs = false
   ShowPostNavLinks = true
   ShowCodeCopyButtons = true
   disableSpecial1stPost = false
@@ -29,11 +30,6 @@ theme = "PaperMod"
     name = "归档"
     url = "/archives/"
     weight = 20
-  [[menu.main]]
-    identifier = "search"
-    name = "搜索"
-    url = "/search/"
-    weight = 30
   [[menu.main]]
     identifier = "links"
     name = "友链"
