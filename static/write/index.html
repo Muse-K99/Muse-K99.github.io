@@ -177,7 +177,7 @@ async function showLinks(){
     const valid=items.filter(it=>it.name.trim()&&it.url.trim());
     if(!valid.length)throw new Error("至少留一个友链");
     let body=valid.map(it=>"- ["+it.name.trim()+"]("+it.url.trim()+")"+(it.desc.trim()?" — "+it.desc.trim():"")).join("\n");
-    const out="---\ntitle: \"友情链接\"\nurl: \"/links/\"\nsummary: links\n---\n\n"+body+"\n\n想交换友链，在任意文章下留言即可。\n";
+    const out="---\ntitle: \"友情链接\"\nurl: \"/links/\"\nsummary: links\n---\n\n```text\n名称：Woc.xyz\n简介：好久不见，你最近过得好吗？\n链接：https://www.Woc.xyz/\n```\n\n友情链接：\n\n"+body+"\n\n想交换友链，在任意文章下留言即可。\n";
     $("m").textContent="正在发布…";
     const cur=await api("contents/content/links.md");
     await api("contents/content/links.md",{method:"PUT",body:JSON.stringify({message:"Update friend links",content:b64e(out),sha:cur.sha})});
