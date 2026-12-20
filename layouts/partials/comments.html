@@ -1,0 +1,57 @@
+<div id="blog-comments" style="margin-top:40px">
+  <h3>评论</h3>
+  <div id="bc-list"><p style="opacity:.6">加载评论中…</p></div>
+  <div style="margin-top:20px">
+    <input id="bc-nick" placeholder="昵称" maxlength="20" style="width:100%;padding:10px;margin-bottom:10px;border:1px solid var(--border);border-radius:8px;background:var(--entry);color:var(--primary)">
+    <input id="bc-website" placeholder="网站（选填）" style="display:none">
+    <textarea id="bc-content" placeholder="说点什么…" maxlength="1000" rows="4" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--entry);color:var(--primary)"></textarea>
+    <button id="bc-send" style="margin-top:10px;padding:10px 22px;border:0;border-radius:8px;background:var(--primary);color:var(--theme);cursor:pointer">发表评论</button>
+    <span id="bc-msg" style="margin-left:10px;font-size:14px"></span>
+  </div>
+</div>
+<script>
+(function(){
+  var API="https://mmm.im/comment-api.php",path=location.pathname;
+  var list=document.getElementById("bc-list"),msg=document.getElementById("bc-msg");
+  function render(comments){
+    if(!comments.length){list.innerHTML='<p style="opacity:.6">还没有评论，来坐沙发。</p>';return;}
+    list.innerHTML="";
+    comments.forEach(function(c){
+      var d=document.createElement("div");
+      d.style.cssText="padding:14px 0;border-bottom:1px solid var(--border)";
+      var head=document.createElement("div");
+      var nick=document.createElement("b");nick.textContent=c.nick;
+      var time=document.createElement("span");
+      time.style.cssText="opacity:.55;font-size:13px;margin-left:10px";
+      time.textContent=new Date(c.created_at*1000).toLocaleString("zh-CN",{hour12:false});
+      head.appendChild(nick);head.appendChild(time);
+      var body=document.createElement("div");
+      body.style.cssText="margin-top:6px;line-height:1.7;white-space:pre-wrap;word-break:break-word";
+      body.textContent=c.content;
+      d.appendChild(head);d.appendChild(body);list.appendChild(d);
+    });
+  }
+  function load(){
+    fetch(API+"?path="+encodeURIComponent(path)).then(function(r){return r.json();})
+      .then(function(j){render(j.comments||[]);})
+      .catch(function(){list.innerHTML='<p style="opacity:.6">评论加载失败，刷新试试。</p>';});
+  }
+  document.getElementById("bc-send").onclick=function(){
+    var nick=document.getElementById("bc-nick").value.trim();
+    var content=document.getElementById("bc-content").value.trim();
+    if(!nick||!content){msg.textContent="昵称和评论都要填";return;}
+    msg.textContent="发表中…";
+    fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({path:path,nick:nick,content:content,website:document.getElementById("bc-website").value})})
+      .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});})
+      .then(function(x){
+        if(!x.ok){msg.textContent=x.j.error||"发表失败";return;}
+        document.getElementById("bc-content").value="";msg.textContent="发表成功";
+        localStorage.setItem("bc_nick",nick);load();
+      }).catch(function(){msg.textContent="发表失败，稍后再试";});
+  };
+  var saved=localStorage.getItem("bc_nick");
+  if(saved)document.getElementById("bc-nick").value=saved;
+  load();
+})();
+</script>
