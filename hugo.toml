@@ -3,6 +3,9 @@ languageCode = "zh-cn"
 title = "日常"
 theme = "PaperMod"
 
+[outputs]
+  home = ["HTML", "RSS", "JSON"]
+
 [params]
   comments = true
   defaultTheme = "auto"
