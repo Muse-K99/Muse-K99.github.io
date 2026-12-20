@@ -1,6 +1,6 @@
 baseURL = "https://muse-k99.github.io/"
 languageCode = "zh-cn"
-title = "日常"
+title = "Woc.xyz"
 theme = "PaperMod"
 
 [outputs]
