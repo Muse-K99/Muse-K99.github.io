@@ -93,10 +93,11 @@ async function showList(){
  const files=await api("contents/"+DIR);
  posts=files.filter(f=>f.name.endsWith(".md"));
  let html=`<div class="row"><h1 style="margin:0">文章（${posts.length}）</h1><div class="sp"></div>
- <button id="new">写新文章</button><button class="ghost" id="out">退出</button></div>`;
+ <button id="new">写新文章</button><button class="ghost" id="links">友情链接</button><button class="ghost" id="out">退出</button></div>`;
  for(const f of posts)html+=`<div class="post"><b>${f.name.replace(/\.md$/,"")}</b><button class="ghost" data-edit="${f.name}">编辑</button></div>`;
  $("app").innerHTML=html;
  $("new").onclick=()=>showEdit(null);
+ $("links").onclick=showLinks;
  $("out").onclick=()=>{sessionStorage.removeItem("blog_token");token="";init();};
  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>showEdit(b.dataset.edit));
 }
@@ -142,6 +143,48 @@ async function showEdit(name){
    setTimeout(showList,1200);
   }catch(e){$("m").textContent=e.message||"发布失败";}
  };
+}
+
+async function showLinks(){
+ $("app").innerHTML="<p class='muted'>加载中…</p>";
+ const f=await api("contents/content/links.md");
+ const md=b64d(f.content);
+ const items=[];
+ for(const line of md.split("\n")){
+  const m=line.match(/^- \[([^\]]+)\]\(([^)]+)\)\s*(?:—|-)?\s*(.*)$/);
+  if(m)items.push({name:m[1],url:m[2],desc:m[3]||""});
+ }
+ const esc=v=>v.replace(/"/g,"&quot;");
+ function render(){
+  let html=`<div class="row"><button class="ghost" id="back">← 返回</button><div class="sp"></div><h1 style="margin:0">友情链接</h1></div>
+  <p class="muted">一行一个，改完点保存发布，博客约 1 分钟后更新。</p>`;
+  items.forEach((it,i)=>{
+   html+=`<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+   <input data-i="${i}" data-k="name" value="${esc(it.name)}" placeholder="名称" style="flex:1;min-width:110px">
+   <input data-i="${i}" data-k="url" value="${esc(it.url)}" placeholder="网址 https://…" style="flex:2;min-width:180px">
+   <input data-i="${i}" data-k="desc" value="${esc(it.desc)}" placeholder="简介（可空）" style="flex:2;min-width:150px">
+   <button class="ghost" data-del="${i}">删</button></div>`;
+  });
+  html+=`<div style="height:16px"></div><button class="ghost" id="add">+ 添加一行</button>
+  <button id="save">保存发布</button><div class="msg" id="m"></div>`;
+  $("app").innerHTML=html;
+  $("back").onclick=showList;
+  document.querySelectorAll("input[data-i]").forEach(inp=>inp.oninput=()=>{items[+inp.dataset.i][inp.dataset.k]=inp.value;});
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{items.splice(+b.dataset.del,1);render();});
+  $("add").onclick=()=>{items.push({name:"",url:"",desc:""});render();};
+  $("save").onclick=async()=>{
+   try{
+    const valid=items.filter(it=>it.name.trim()&&it.url.trim());
+    if(!valid.length)throw new Error("至少留一个友链");
+    let body=valid.map(it=>"- ["+it.name.trim()+"]("+it.url.trim()+")"+(it.desc.trim()?" — "+it.desc.trim():"")).join("\n");
+    const out="---\ntitle: \"友情链接\"\nurl: \"/links/\"\nsummary: links\n---\n\n"+body+"\n\n想交换友链，在任意文章下留言即可。\n";
+    $("m").textContent="正在发布…";
+    await api("contents/content/links.md",{method:"PUT",body:JSON.stringify({message:"Update friend links",content:b64e(out),sha:f.sha})});
+    $("m").textContent="发布成功，博客约 1 分钟后更新。";
+   }catch(e){$("m").textContent=e.message||"发布失败";}
+  };
+ }
+ render();
 }
 async function init(){
  token=sessionStorage.getItem("blog_token")||"";
