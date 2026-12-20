@@ -4,6 +4,7 @@ title = "日常"
 theme = "PaperMod"
 
 [params]
+  comments = true
   defaultTheme = "auto"
   ShowReadingTime = true
   ShowWordCount = true
