@@ -8,6 +8,7 @@ summary: links
 名称：Woc.xyz
 简介：活着的花，有一百种开法。
 链接：https://www.Woc.xyz/
+图标：https://woc.xyz/android-chrome-512x512.png
 ```
 
 友情链接：
