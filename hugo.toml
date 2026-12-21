@@ -39,6 +39,3 @@ theme = "PaperMod"
     url = "/about/"
     weight = 50
 
-[params.label]
-  icon = "/android-chrome-192x192.png"
-  iconHeight = 30
